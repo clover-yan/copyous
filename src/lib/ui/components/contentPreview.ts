@@ -14,6 +14,11 @@ import { Icon, loadIcon } from '../../common/icons.js';
 import { BackgroundSize, FilePreviewType } from '../../common/settings.js';
 import { CodeLabel, CodeLabelConstructorProps } from './codeLabel.js';
 
+// [dGPU debug] Set to false to disable Clutter.BrightnessContrastEffect on image previews.
+// This effect runs on the GPU render pipeline and may keep the NVIDIA dGPU awake.
+// Set to true to restore original brightness/contrast hover behaviour.
+const ENABLE_DGPU_BRIGHTNESS_EFFECT = false;
+
 export const FileType = {
 	Unknown: 'Unknown',
 	Directory: 'Directory',
@@ -73,8 +78,12 @@ export class ImagePreview extends ContentPreview {
 				});
 				this.add_child(imageBox);
 
-				this._effect = new Clutter.BrightnessContrastEffect();
-				imageBox.add_effect(this._effect);
+				// [dGPU debug] BrightnessContrastEffect is a Clutter GPU effect that may keep dGPU active.
+				// Guarded by ENABLE_DGPU_BRIGHTNESS_EFFECT flag for testing.
+				if (ENABLE_DGPU_BRIGHTNESS_EFFECT) {
+					this._effect = new Clutter.BrightnessContrastEffect();
+					imageBox.add_effect(this._effect);
+				}
 				return;
 			} catch {
 				// Ignore
